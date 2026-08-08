@@ -82,7 +82,7 @@ export function valorPorExtenso(texto: string): number | null {
 export function extrairValor(texto: string): number | null {
   const limpo = texto.replace(/r\$\s*/gi, " ");
   const m = limpo.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/);
-  if (m) {
+  if (m && m[1]) {
     const inteiro = m[1].replace(/\./g, "");
     const centavos = m[2] ? `.${m[2]}` : "";
     const n = Number(`${inteiro}${centavos}`);
