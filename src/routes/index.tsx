@@ -1,24 +1,225 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { SendHorizontal } from "lucide-react";
+import { AppShell, useIdioma } from "@/components/poupa/AppShell";
+import { ValorComTempo } from "@/components/poupa/ValorComTempo";
+import { novoId, useAcoes, useEstado, useHidratado } from "@/lib/poupa/estado";
+import { interpretarGasto, interpretarPergunta } from "@/lib/poupa/parser";
+import { CATEGORIA_IDS } from "@/lib/poupa/categorias";
+import type { CategoriaId, Mensagem, Transacao } from "@/lib/poupa/types";
+import { diasDeMeta, formatarReal, noMesAtual } from "@/lib/poupa/moeda";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Poupa — decida antes de gastar" },
+      {
+        name: "description",
+        content:
+          "Converse com a Nina, registre gastos em linguagem natural e descubra se a compra cabe no seu mês antes de gastar.",
+      },
+      { property: "og:title", content: "Poupa — decida antes de gastar" },
+      {
+        property: "og:description",
+        content: "Pergunte \u201cposso comprar isso?\u201d e receba a sua conta na hora, sem julgamento.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Conversa,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Conversa() {
+  const estado = useEstado();
+  const hidratado = useHidratado();
+  const navigate = useNavigate();
+  const { t } = useIdioma();
+  const acoes = useAcoes();
+  const [texto, setTexto] = useState("");
+  const [corrigindo, setCorrigindo] = useState<string | null>(null);
+  const fim = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (hidratado && (!estado.perfil || estado.perfil.rendaMensal <= 0)) {
+      navigate({ to: "/onboarding" });
+    }
+  }, [hidratado, estado.perfil, navigate]);
+
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: "end" });
+  }, [estado.mensagens.length]);
+
+  function falarNina(texto: string, transacaoId?: string) {
+    const m: Mensagem = {
+      id: novoId(),
+      autor: "nina",
+      texto,
+      data: new Date().toISOString(),
+      ...(transacaoId ? { transacaoId } : {}),
+    };
+    acoes.adicionarMensagem(m);
+  }
+
+  function saldoLivre() {
+    const gastos = estado.transacoes
+      .filter((tr) => noMesAtual(tr.data))
+      .reduce((s, tr) => s + tr.valor, 0);
+    return (estado.perfil?.rendaMensal ?? 0) - gastos - (estado.perfil?.guardarPorMes ?? 0);
+  }
+
+  function responderPergunta(valor: number) {
+    const livre = saldoLivre();
+    const veredito =
+      valor <= livre * 0.5 ? t.cabeTranquilo : valor <= livre ? t.cabeAperta : t.naoFecha;
+    const dias = diasDeMeta(valor, estado.perfil?.guardarPorMes ?? 0);
+    const linhas = [veredito, t.sobrariam(formatarReal(Math.max(livre - valor, 0)))];
+    if (dias) linhas.push(t.atrasaria(dias));
+    if (valor > livre) linhas.push(t.confortavel(formatarReal(Math.max(livre, 0))));
+    falarNina(linhas.join("\n"));
+  }
+
+  function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    const entrada = texto.trim();
+    if (!entrada) return;
+    setTexto("");
+    acoes.adicionarMensagem({
+      id: novoId(),
+      autor: "usuario",
+      texto: entrada,
+      data: new Date().toISOString(),
+    });
+
+    const pergunta = interpretarPergunta(entrada);
+    if (pergunta) {
+      responderPergunta(pergunta.valor);
+      return;
+    }
+
+    const gasto = interpretarGasto(entrada);
+    if (!gasto) {
+      falarNina(t.naoEntendi);
+      return;
+    }
+
+    const transacao: Transacao = {
+      id: novoId(),
+      valor: gasto.valor,
+      descricao: gasto.descricao,
+      categoria: gasto.categoria,
+      data: gasto.data,
+    };
+    acoes.adicionarTransacao(transacao);
+    const quando =
+      gasto.quando === "outro"
+        ? t.em(new Date(`${gasto.data}T12:00:00`).toLocaleDateString("pt-BR"))
+        : t[gasto.quando];
+    falarNina(t.anotei(t.categorias[gasto.categoria], quando), transacao.id);
+  }
+
+  function corrigir(transacaoId: string, categoria: CategoriaId) {
+    acoes.recategorizar(transacaoId, categoria);
+    setCorrigindo(null);
+    const tr = estado.transacoes.find((x) => x.id === transacaoId);
+    falarNina(t.corrigido(tr?.descricao || "", t.categorias[categoria]));
+  }
+
+  function desfazer(transacaoId: string) {
+    acoes.removerTransacao(transacaoId);
+    setCorrigindo(null);
+    falarNina(t.desfeito);
+  }
+
+  const mensagens = estado.mensagens;
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <AppShell>
+      <div className="flex min-h-[50vh] flex-col gap-8 pb-4">
+        {mensagens.length === 0 && (
+          <p className="font-serif text-2xl leading-relaxed">{t.vazio}</p>
+        )}
+
+        {mensagens.map((m) => {
+          const transacao = m.transacaoId
+            ? estado.transacoes.find((x) => x.id === m.transacaoId)
+            : undefined;
+
+          if (m.autor === "usuario") {
+            return (
+              <p key={m.id} className="self-end text-right text-sm text-tinta-suave">
+                {m.texto}
+              </p>
+            );
+          }
+
+          return (
+            <div key={m.id} className="max-w-[52ch]">
+              <p className="font-serif text-2xl leading-relaxed whitespace-pre-line">{m.texto}</p>
+              {transacao && (
+                <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                  <ValorComTempo valor={transacao.valor} />
+                  <button
+                    type="button"
+                    onClick={() => setCorrigindo(corrigindo === transacao.id ? null : transacao.id)}
+                    className="shrink-0 border border-linha px-2 py-1 text-xs text-tinta-suave hover:border-tinta hover:text-tinta"
+                  >
+                    [ {t.naoEraIsso} ]
+                  </button>
+                </div>
+              )}
+              {transacao && corrigindo === transacao.id && (
+                <div className="mt-3 border-l-2 border-linha pl-3">
+                  <p className="text-sm text-tinta-suave">{t.escolhaCategoria}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {CATEGORIA_IDS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => corrigir(transacao.id, c)}
+                        className="border border-linha px-2 py-1 text-xs hover:border-tinta"
+                      >
+                        {t.categorias[c]}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => desfazer(transacao.id)}
+                      className="border border-linha px-2 py-1 text-xs text-tinta-suave hover:border-tinta hover:text-tinta"
+                    >
+                      ✕ {t.desfeito.split(",")[0]}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <div ref={fim} />
+      </div>
+
+      <form
+        onSubmit={enviar}
+        className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-linha bg-papel py-3"
+      >
+        <label htmlFor="entrada" className="sr-only">
+          {t.entradaPlaceholder}
+        </label>
+        <input
+          id="entrada"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder={t.entradaPlaceholder}
+          className="w-full min-w-0 bg-transparent py-2 text-base outline-none placeholder:text-tinta-suave"
+        />
+        <button
+          type="submit"
+          aria-label={t.enviar}
+          className="shrink-0 border border-tinta p-2 text-tinta hover:bg-tinta hover:text-papel"
+        >
+          <SendHorizontal size={18} aria-hidden="true" />
+        </button>
+      </form>
+    </AppShell>
   );
 }
