@@ -70,7 +70,7 @@ function Onboarding() {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-papel text-tinta">
-      <Guilloche className="pointer-events-none absolute inset-x-0 top-0 h-64 w-full text-tinta opacity-[0.06]" />
+      <Guilloche className="pointer-events-none absolute inset-x-0 top-0 h-80 w-full text-tinta opacity-[0.14]" />
       <div className="relative mx-auto flex w-full max-w-[640px] flex-1 flex-col px-5 py-10">
         <p className="text-lg font-semibold tracking-tight">{t.app}</p>
 

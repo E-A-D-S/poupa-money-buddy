@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { MessageSquareText, Target, FileText } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Guilloche } from "./Guilloche";
 import { useEstado, useAcoes } from "@/lib/poupa/estado";
 import { DICIONARIO, IDIOMAS } from "@/lib/poupa/i18n";
 import { formatarReal, noMesAtual, ultimoDiaDoMes } from "@/lib/poupa/moeda";
+import { estadoDeExemplo } from "@/lib/poupa/demo";
 
 export function useIdioma() {
   const estado = useEstado();
@@ -77,6 +78,65 @@ function Navegacao({ variante }: { variante: "topo" | "rodape" }) {
   );
 }
 
+/** Liga e desliga os dados de exemplo. Os dados reais ficam guardados enquanto isso. */
+function BotaoExemplo() {
+  const estado = useEstado();
+  const { entrarDemo, sairDemo } = useAcoes();
+  const { idioma, t } = useIdioma();
+
+  return (
+    <button
+      type="button"
+      onClick={() => (estado.demo ? sairDemo() : entrarDemo(estadoDeExemplo(idioma)))}
+      className="shrink-0 border border-linha px-2 py-1 text-xs text-tinta-suave hover:border-tinta hover:text-tinta"
+    >
+      {estado.demo ? t.sairExemplo : t.verExemplo}
+    </button>
+  );
+}
+
+/** Apagar tudo: não existe servidor, então isto realmente apaga tudo. */
+function ApagarDados() {
+  const { apagarTudo } = useAcoes();
+  const { t } = useIdioma();
+  const [confirmando, setConfirmando] = useState(false);
+
+  if (!confirmando) {
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirmando(true)}
+        className="underline underline-offset-4 hover:text-tinta"
+      >
+        {t.apagarDados}
+      </button>
+    );
+  }
+
+  return (
+    <span className="flex flex-wrap items-center gap-3">
+      <span>{t.apagarPergunta}</span>
+      <button
+        type="button"
+        onClick={() => {
+          apagarTudo();
+          setConfirmando(false);
+        }}
+        className="border border-tinta px-2 py-1 font-semibold text-tinta hover:bg-tinta hover:text-papel"
+      >
+        {t.apagarConfirmar}
+      </button>
+      <button
+        type="button"
+        onClick={() => setConfirmando(false)}
+        className="underline underline-offset-4 hover:text-tinta"
+      >
+        {t.cancelar}
+      </button>
+    </span>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const estado = useEstado();
   const { idioma, t } = useIdioma();
@@ -90,30 +150,61 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-papel text-tinta">
+      {estado.demo && (
+        <p
+          role="status"
+          className="border-b border-linha bg-papel-fundo px-5 py-2 text-center text-xs text-tinta-suave"
+        >
+          {t.faixaDemo}
+        </p>
+      )}
+
       <header className="relative overflow-hidden border-b border-linha">
-        <Guilloche className="pointer-events-none absolute inset-0 h-full w-full text-tinta opacity-[0.06]" />
-        <div className="relative mx-auto w-full max-w-[640px] px-5 pt-4 pb-3">
+        <Guilloche className="pointer-events-none absolute inset-0 h-full w-full text-tinta opacity-[0.13]" />
+        <div className="relative mx-auto w-full max-w-[640px] px-5 pt-4 pb-4">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-            <Link to="/" className="min-w-0 truncate text-lg font-semibold tracking-tight">
+            <Link
+              to="/"
+              className="min-w-0 truncate text-lg font-semibold tracking-tight uppercase"
+            >
               {t.app}
             </Link>
             <SeletorIdioma />
           </div>
-          <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-sm text-tinta-suave">
-            <span>
-              {t.livreAte} {ultimoDiaDoMes(idioma)}
-            </span>
-            <span className="tabular font-semibold text-tinta">
-              {saldoLivre >= 0 ? "+" : "−"} {formatarReal(Math.abs(saldoLivre))}
-            </span>
-          </p>
-          <div className="mt-3">
+
+          {/* O saldo é o herói da tela — número de cédula, grande e tabular. */}
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+            <div className="min-w-0">
+              <p className="text-[0.68rem] tracking-[0.2em] text-tinta-suave uppercase">
+                {t.livreAte} {ultimoDiaDoMes(idioma)}
+              </p>
+              <p
+                className={`tabular mt-1 text-4xl leading-none font-semibold sm:text-5xl ${
+                  saldoLivre >= 0 ? "text-tinta" : "text-compras"
+                }`}
+              >
+                {saldoLivre >= 0 ? "+" : "−"} {formatarReal(Math.abs(saldoLivre))}
+              </p>
+            </div>
+            <BotaoExemplo />
+          </div>
+
+          <div className="mt-6">
             <Navegacao variante="topo" />
           </div>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-[640px] flex-1 px-5 py-6">{children}</main>
+
+      <footer className="mx-auto w-full max-w-[640px] px-5 pb-8">
+        <div className="border-t border-linha pt-4 text-xs text-tinta-suave">
+          <p>{t.avisoPrototipo}</p>
+          <p className="mt-2">
+            <ApagarDados />
+          </p>
+        </div>
+      </footer>
 
       <div className="sticky bottom-0">
         <Navegacao variante="rodape" />

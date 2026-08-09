@@ -50,6 +50,46 @@ type Dic = {
   confortavel: (v: string) => string;
   idiomaLabel: string;
   categorias: Record<CategoriaId, string>;
+
+  // Decisão de compra
+  comprei: string;
+  deixeiPraLa: string;
+  registreiCompra: string;
+  preservado: (total: string, tempo: string) => string;
+
+  // Metas
+  metaObjetivo: string;
+  metaQuantoJuntar: string;
+  metaCriar: string;
+  metaGuardei: string;
+  metaGuardar: string;
+  metaDe: (alvo: string) => string;
+  metaFaltam: (meses: number) => string;
+  metaAlcancada: string;
+  metaExcluir: string;
+  metaProgresso: string;
+
+  // Relatório
+  vocePreservou: string;
+  equivaleA: string;
+  diasDaMeta: (d: number) => string;
+  decisoesRecentes: string;
+  gastoPorCategoria: string;
+  gastosDoMes: string;
+  semGastosNoMes: string;
+  compareMenos: (v: string, mes: string) => string;
+  compareMais: (v: string, mes: string) => string;
+  compareIgual: (mes: string) => string;
+
+  // Demonstração e dados
+  verExemplo: string;
+  sairExemplo: string;
+  faixaDemo: string;
+  apagarDados: string;
+  apagarPergunta: string;
+  apagarConfirmar: string;
+  cancelar: string;
+  avisoPrototipo: string;
 };
 
 const pt: Dic = {
@@ -107,6 +147,44 @@ const pt: Dic = {
     compras: "Compras",
     outros: "Outros",
   },
+
+  comprei: "Comprei",
+  deixeiPraLa: "Deixei pra lá",
+  registreiCompra: "Certo, registrei a compra.",
+  preservado: (total, tempo) => `Anotado. Você já preservou ${total} — ${tempo} do seu trabalho.`,
+
+  metaObjetivo: "Você está guardando para",
+  metaQuantoJuntar: "Quanto você quer juntar?",
+  metaCriar: "Criar meta",
+  metaGuardei: "Guardei",
+  metaGuardar: "Guardar",
+  metaDe: (alvo) => `de ${alvo}`,
+  metaFaltam: (meses) =>
+    meses <= 1 ? "No seu ritmo, falta menos de um mês." : `No seu ritmo, faltam cerca de ${meses} meses.`,
+  metaAlcancada: "Meta alcançada. Isso foi você.",
+  metaExcluir: "Excluir meta",
+  metaProgresso: "Progresso",
+
+  vocePreservou: "Você preservou",
+  equivaleA: "Equivale a",
+  diasDaMeta: (d) => `${d} dias da sua meta`,
+  decisoesRecentes: "As últimas que você deixou passar",
+  gastoPorCategoria: "Gasto por categoria neste mês",
+  gastosDoMes: "Cada gasto, no dia em que aconteceu",
+  semGastosNoMes: "Nenhum gasto registrado neste mês ainda.",
+  compareMenos: (v, mes) => `Você gastou ${v} a menos que em ${mes}.`,
+  compareMais: (v, mes) => `Você gastou ${v} a mais que em ${mes}.`,
+  compareIgual: (mes) => `Você gastou praticamente o mesmo que em ${mes}.`,
+
+  verExemplo: "Ver exemplo",
+  sairExemplo: "Sair do exemplo",
+  faixaDemo: "Modo demonstração — dados de exemplo",
+  apagarDados: "Apagar meus dados",
+  apagarPergunta: "Apagar tudo o que está neste navegador? Não dá para desfazer.",
+  apagarConfirmar: "Apagar tudo",
+  cancelar: "Cancelar",
+  avisoPrototipo:
+    "Protótipo — seus dados ficam só neste navegador e não são enviados a lugar nenhum.",
 };
 
 const en: Dic = {
@@ -164,6 +242,44 @@ const en: Dic = {
     compras: "Shopping",
     outros: "Other",
   },
+
+  comprei: "I bought it",
+  deixeiPraLa: "I let it go",
+  registreiCompra: "Sure, I logged the purchase.",
+  preservado: (total, tempo) => `Noted. You've already kept ${total} — ${tempo} of your work.`,
+
+  metaObjetivo: "You're saving for",
+  metaQuantoJuntar: "How much do you want to save up?",
+  metaCriar: "Create goal",
+  metaGuardei: "I saved",
+  metaGuardar: "Save",
+  metaDe: (alvo) => `of ${alvo}`,
+  metaFaltam: (meses) =>
+    meses <= 1 ? "At your pace, less than a month to go." : `At your pace, about ${meses} months to go.`,
+  metaAlcancada: "Goal reached. That was you.",
+  metaExcluir: "Delete goal",
+  metaProgresso: "Progress",
+
+  vocePreservou: "You kept",
+  equivaleA: "That's",
+  diasDaMeta: (d) => `${d} days of your goal`,
+  decisoesRecentes: "The latest ones you let go",
+  gastoPorCategoria: "Spending by category this month",
+  gastosDoMes: "Every expense, on the day it happened",
+  semGastosNoMes: "No expenses logged this month yet.",
+  compareMenos: (v, mes) => `You spent ${v} less than in ${mes}.`,
+  compareMais: (v, mes) => `You spent ${v} more than in ${mes}.`,
+  compareIgual: (mes) => `You spent about the same as in ${mes}.`,
+
+  verExemplo: "See example",
+  sairExemplo: "Leave example",
+  faixaDemo: "Demo mode — example data",
+  apagarDados: "Delete my data",
+  apagarPergunta: "Delete everything stored in this browser? This can't be undone.",
+  apagarConfirmar: "Delete everything",
+  cancelar: "Cancel",
+  avisoPrototipo:
+    "Prototype — your data stays in this browser only and is never sent anywhere.",
 };
 
 const es: Dic = {
@@ -221,6 +337,44 @@ const es: Dic = {
     compras: "Compras",
     outros: "Otros",
   },
+
+  comprei: "Lo compré",
+  deixeiPraLa: "Lo dejé pasar",
+  registreiCompra: "Claro, registré la compra.",
+  preservado: (total, tempo) => `Anotado. Ya conservaste ${total} — ${tempo} de tu trabajo.`,
+
+  metaObjetivo: "Estás guardando para",
+  metaQuantoJuntar: "¿Cuánto quieres juntar?",
+  metaCriar: "Crear meta",
+  metaGuardei: "Guardé",
+  metaGuardar: "Guardar",
+  metaDe: (alvo) => `de ${alvo}`,
+  metaFaltam: (meses) =>
+    meses <= 1 ? "A tu ritmo, falta menos de un mes." : `A tu ritmo, faltan unos ${meses} meses.`,
+  metaAlcancada: "Meta alcanzada. Eso fuiste tú.",
+  metaExcluir: "Eliminar meta",
+  metaProgresso: "Progreso",
+
+  vocePreservou: "Conservaste",
+  equivaleA: "Equivale a",
+  diasDaMeta: (d) => `${d} días de tu meta`,
+  decisoesRecentes: "Las últimas que dejaste pasar",
+  gastoPorCategoria: "Gasto por categoría este mes",
+  gastosDoMes: "Cada gasto, en el día en que ocurrió",
+  semGastosNoMes: "Aún no hay gastos registrados este mes.",
+  compareMenos: (v, mes) => `Gastaste ${v} menos que en ${mes}.`,
+  compareMais: (v, mes) => `Gastaste ${v} más que en ${mes}.`,
+  compareIgual: (mes) => `Gastaste prácticamente lo mismo que en ${mes}.`,
+
+  verExemplo: "Ver ejemplo",
+  sairExemplo: "Salir del ejemplo",
+  faixaDemo: "Modo demostración — datos de ejemplo",
+  apagarDados: "Borrar mis datos",
+  apagarPergunta: "¿Borrar todo lo que está en este navegador? No se puede deshacer.",
+  apagarConfirmar: "Borrar todo",
+  cancelar: "Cancelar",
+  avisoPrototipo:
+    "Prototipo — tus datos quedan solo en este navegador y no se envían a ningún lugar.",
 };
 
 export const DICIONARIO: Record<Idioma, Dic> = { pt, en, es };

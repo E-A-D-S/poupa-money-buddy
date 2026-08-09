@@ -5,9 +5,10 @@ import { AppShell, useIdioma } from "@/components/poupa/AppShell";
 import { ValorComTempo } from "@/components/poupa/ValorComTempo";
 import { novoId, useAcoes, useEstado, useHidratado } from "@/lib/poupa/estado";
 import { interpretarGasto, interpretarPergunta } from "@/lib/poupa/parser";
-import { CATEGORIA_IDS } from "@/lib/poupa/categorias";
+import { CATEGORIA_IDS, classificar } from "@/lib/poupa/categorias";
 import type { CategoriaId, Mensagem, Transacao } from "@/lib/poupa/types";
-import { diasDeMeta, formatarReal, noMesAtual } from "@/lib/poupa/moeda";
+import { diasDeMeta, formatarReal, noMesAtual, tempoDeTrabalho } from "@/lib/poupa/moeda";
+import { unidadeTexto } from "@/lib/poupa/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,7 +35,7 @@ function Conversa() {
   const estado = useEstado();
   const hidratado = useHidratado();
   const navigate = useNavigate();
-  const { t } = useIdioma();
+  const { idioma, t } = useIdioma();
   const acoes = useAcoes();
   const [texto, setTexto] = useState("");
   const [corrigindo, setCorrigindo] = useState<string | null>(null);
@@ -50,13 +51,13 @@ function Conversa() {
     fim.current?.scrollIntoView({ block: "end" });
   }, [estado.mensagens.length]);
 
-  function falarNina(texto: string, transacaoId?: string) {
+  function falarNina(texto: string, extras?: Partial<Pick<Mensagem, "transacaoId" | "consulta">>) {
     const m: Mensagem = {
       id: novoId(),
       autor: "nina",
       texto,
       data: new Date().toISOString(),
-      ...(transacaoId ? { transacaoId } : {}),
+      ...extras,
     };
     acoes.adicionarMensagem(m);
   }
@@ -68,7 +69,7 @@ function Conversa() {
     return (estado.perfil?.rendaMensal ?? 0) - gastos - (estado.perfil?.guardarPorMes ?? 0);
   }
 
-  function responderPergunta(valor: number) {
+  function responderPergunta(valor: number, item: string) {
     const livre = saldoLivre();
     const veredito =
       valor <= livre * 0.5 ? t.cabeTranquilo : valor <= livre ? t.cabeAperta : t.naoFecha;
@@ -76,7 +77,41 @@ function Conversa() {
     const linhas = [veredito, t.sobrariam(formatarReal(Math.max(livre - valor, 0)))];
     if (dias) linhas.push(t.atrasaria(dias));
     if (valor > livre) linhas.push(t.confortavel(formatarReal(Math.max(livre, 0))));
-    falarNina(linhas.join("\n"));
+    falarNina(linhas.join("\n"), { consulta: { valor, item, desfecho: null } });
+  }
+
+  /** O usuário comprou mesmo: vira transação normal. */
+  function comprei(mensagemId: string, valor: number, item: string) {
+    const transacao: Transacao = {
+      id: novoId(),
+      valor,
+      descricao: item,
+      categoria: classificar(item),
+      data: new Date().toISOString().slice(0, 10),
+    };
+    acoes.adicionarTransacao(transacao);
+    acoes.resolverConsulta(mensagemId, "comprei");
+    falarNina(t.registreiCompra, { transacaoId: transacao.id });
+  }
+
+  /** O usuário deixou pra lá: é o número que nenhum outro app mostra. */
+  function deixeiPraLa(mensagemId: string, valor: number, item: string) {
+    acoes.registrarDecisaoEvitada({
+      id: novoId(),
+      valor,
+      descricao: item,
+      data: new Date().toISOString().slice(0, 10),
+    });
+    acoes.resolverConsulta(mensagemId, "deixei");
+
+    const total = estado.decisoes.reduce((s, d) => s + d.valor, 0) + valor;
+    const tempo = tempoDeTrabalho(total, estado.perfil?.rendaMensal ?? 0);
+    falarNina(
+      t.preservado(
+        formatarReal(total),
+        tempo ? unidadeTexto(idioma, tempo.unidade, tempo.quantidade) : "—",
+      ),
+    );
   }
 
   function enviar(e: React.FormEvent) {
@@ -93,7 +128,7 @@ function Conversa() {
 
     const pergunta = interpretarPergunta(entrada);
     if (pergunta) {
-      responderPergunta(pergunta.valor);
+      responderPergunta(pergunta.valor, pergunta.item);
       return;
     }
 
@@ -111,11 +146,12 @@ function Conversa() {
       data: gasto.data,
     };
     acoes.adicionarTransacao(transacao);
+    const locale = idioma === "pt" ? "pt-BR" : idioma === "es" ? "es-ES" : "en-US";
     const quando =
       gasto.quando === "outro"
-        ? t.em(new Date(`${gasto.data}T12:00:00`).toLocaleDateString("pt-BR"))
+        ? t.em(new Date(`${gasto.data}T12:00:00`).toLocaleDateString(locale))
         : t[gasto.quando];
-    falarNina(t.anotei(t.categorias[gasto.categoria], quando), transacao.id);
+    falarNina(t.anotei(t.categorias[gasto.categoria], quando), { transacaoId: transacao.id });
   }
 
   function corrigir(transacaoId: string, categoria: CategoriaId) {
@@ -158,7 +194,7 @@ function Conversa() {
               <p className="font-serif text-2xl leading-relaxed whitespace-pre-line">{m.texto}</p>
               {transacao && (
                 <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                  <ValorComTempo valor={transacao.valor} />
+                  <ValorComTempo valor={transacao.valor} categoria={transacao.categoria} />
                   <button
                     type="button"
                     onClick={() => setCorrigindo(corrigindo === transacao.id ? null : transacao.id)}
@@ -190,6 +226,25 @@ function Conversa() {
                       ✕ {t.desfeito.split(",")[0]}
                     </button>
                   </div>
+                </div>
+              )}
+
+              {m.consulta && m.consulta.desfecho === null && (
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => comprei(m.id, m.consulta!.valor, m.consulta!.item)}
+                    className="border border-linha px-3 py-2 text-sm text-tinta-suave hover:border-tinta hover:text-tinta"
+                  >
+                    {t.comprei}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deixeiPraLa(m.id, m.consulta!.valor, m.consulta!.item)}
+                    className="border border-tinta px-3 py-2 text-sm font-semibold text-tinta hover:bg-tinta hover:text-papel"
+                  >
+                    {t.deixeiPraLa}
+                  </button>
                 </div>
               )}
             </div>

@@ -44,4 +44,13 @@ export interface Mensagem {
   texto: string;
   data: string;
   transacaoId?: string;
+  /** Presente quando a fala respondeu a um "posso comprar isso?". */
+  consulta?: ConsultaCompra;
+}
+
+export interface ConsultaCompra {
+  valor: number;
+  item: string;
+  /** null enquanto o usuário não decidiu; depois registra o que ele fez. */
+  desfecho: "comprei" | "deixei" | null;
 }
