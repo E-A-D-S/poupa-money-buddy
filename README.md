@@ -5,7 +5,12 @@
 Este é o meu projeto para o desafio **App de Organização de Finanças Pessoais com Vibe Coding**, da DIO.
 Construí o conceito conversando com IA — PRD, prompts, agente, telas e um app funcionando de verdade.
 
-🔗 **App no ar:** _(cole aqui o link gerado pelo Publish do Lovable)_
+| | |
+|---|---|
+| 🔗 **App no ar** | **[poupa-money-buddy.lovable.app](https://poupa-money-buddy.lovable.app)** |
+| 💻 **Código-fonte** | [github.com/E-A-D-S/poupa-money-buddy](https://github.com/E-A-D-S/poupa-money-buddy) |
+
+> Abra o link e clique em **Ver exemplo**, no canto superior direito: o app carrega um mês inteiro de dados e você vê tudo funcionando sem precisar digitar nada.
 
 ---
 

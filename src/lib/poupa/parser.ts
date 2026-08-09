@@ -279,7 +279,7 @@ export function interpretarPergunta(texto: string): { valor: number; item: strin
       .replace(/r\$\s*\d[\d.,]*/gi, " ")
       .replace(/\d[\d.,]*/g, " ")
       .replace(
-        /\b(posso|consigo|comprar|da|dá|pra|para|vale|a|pena|cabe|um|uma|de|no|na|reais|real|hoje|esse|mes|mês)\b/gi,
+        /\b(posso|consigo|comprar|compro|gastar|gasto|da|dá|dava|pra|para|vale|a|pena|cabe|caberia|um|uma|de|do|da|no|na|em|reais|real|hoje|esse|essa|mes|mês|can|i|could|should|buy|spend|afford|it|is|ok|to|the|for|puedo|podria|comprar|gastar|alcanza|me|lo|la|el|un|una|por)\b/gi,
         " ",
       )
       .replace(/[?!.]/g, " ")

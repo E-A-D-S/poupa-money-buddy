@@ -76,6 +76,7 @@ type Dic = {
 
   // Relatório
   vocePreservou: string;
+  preservadoVazio: string;
   equivaleA: string;
   diasDaMeta: (d: number) => string;
   decisoesRecentes: string;
@@ -179,6 +180,8 @@ const pt: Dic = {
   metaProgresso: "Progresso",
 
   vocePreservou: "Você preservou",
+  preservadoVazio:
+    "Ainda nada por aqui — e tudo bem. Quando você perguntar “posso comprar isso?” e responder “Deixei pra lá”, o valor entra aqui. É o dinheiro que você decidiu não gastar, e é o número que nenhum outro app te mostra.",
   equivaleA: "Equivale a",
   diasDaMeta: (d) => `${d} dias da sua meta`,
   decisoesRecentes: "As últimas que você deixou passar",
@@ -284,6 +287,8 @@ const en: Dic = {
   metaProgresso: "Progress",
 
   vocePreservou: "You kept",
+  preservadoVazio:
+    "Nothing here yet — and that's fine. When you ask “can I buy this?” and answer “I let it go”, the amount lands here. It's the money you chose not to spend, and it's the number no other app shows you.",
   equivaleA: "That's",
   diasDaMeta: (d) => `${d} days of your goal`,
   decisoesRecentes: "The latest ones you let go",
@@ -387,6 +392,8 @@ const es: Dic = {
   metaProgresso: "Progreso",
 
   vocePreservou: "Conservaste",
+  preservadoVazio:
+    "Todavía nada por aquí — y está bien. Cuando preguntes “¿puedo comprar esto?” y respondas “Lo dejé pasar”, el valor entra aquí. Es el dinero que decidiste no gastar, y es el número que ningún otro app te muestra.",
   equivaleA: "Equivale a",
   diasDaMeta: (d) => `${d} días de tu meta`,
   decisoesRecentes: "Las últimas que dejaste pasar",

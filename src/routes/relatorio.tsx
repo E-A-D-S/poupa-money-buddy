@@ -118,6 +118,14 @@ function Relatorio() {
               <p className="tabular mt-2 text-5xl leading-none font-semibold text-verde-cedula sm:text-6xl">
                 {formatarReal(preservado)}
               </p>
+
+              {/* Um zero sem explicação não ensina nada — aqui ele ensina. */}
+              {preservado === 0 && (
+                <p className="mt-3 max-w-[46ch] font-serif text-lg leading-relaxed text-tinta-suave">
+                  {t.preservadoVazio}
+                </p>
+              )}
+
             {(tempoPreservado || diasPreservados) && preservado > 0 && (
               <p className="mt-2 text-sm text-tinta-suave">
                 {t.equivaleA}{" "}
