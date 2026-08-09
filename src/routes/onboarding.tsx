@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { DICIONARIO } from "@/lib/poupa/i18n";
-import { useAcoes, useEstado, useHidratado } from "@/lib/poupa/estado";
+import { novoId, useAcoes, useEstado, useHidratado } from "@/lib/poupa/estado";
 import { extrairValor } from "@/lib/poupa/parser";
 import { Guilloche } from "@/components/poupa/Guilloche";
 
@@ -30,7 +30,7 @@ function Onboarding() {
   const navigate = useNavigate();
   const estado = useEstado();
   const hidratado = useHidratado();
-  const { salvarPerfil } = useAcoes();
+  const { salvarPerfil, salvarMeta } = useAcoes();
   const idioma = estado.perfil?.idioma ?? "pt";
   const t = DICIONARIO[idioma];
 
@@ -59,12 +59,27 @@ function Onboarding() {
       setPasso(passo + 1);
       return;
     }
+    const porMes = extrairValor(guardar) ?? 0;
+    const nomeMeta = objetivo.trim();
+
     salvarPerfil({
       rendaMensal: extrairValor(renda) ?? 0,
-      guardarPorMes: extrairValor(guardar) ?? 0,
-      objetivo: objetivo.trim(),
+      guardarPorMes: porMes,
+      objetivo: nomeMeta,
       idioma,
     });
+
+    // A terceira pergunta JÁ é a meta. Sem isto, a Nina falaria de uma
+    // "sua meta" que nunca chegou a existir.
+    if (nomeMeta) {
+      salvarMeta({
+        id: novoId(),
+        nome: nomeMeta,
+        valorAlvo: porMes > 0 ? porMes * 12 : 0,
+        valorAtual: 0,
+      });
+    }
+
     navigate({ to: "/" });
   }
 

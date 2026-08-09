@@ -19,63 +19,81 @@ export const CATEGORIA_COR: Record<CategoriaId, string> = {
   outros: "bg-outros",
 };
 
+/**
+ * Palavras-chave nos três idiomas do app. A comparação é por palavra inteira e
+ * sem acento, então "café" e "cafe" caem no mesmo lugar.
+ * Atenção ao "gás": em português é cozinha (moradia); o combustível em inglês
+ * entra como "gasoline"/"fuel", nunca como "gas" solto.
+ */
 export const PALAVRAS_CHAVE: Record<CategoriaId, string[]> = {
   alimentacao: [
-    "mercado",
-    "supermercado",
-    "feira",
-    "padaria",
-    "restaurante",
-    "lanche",
-    "ifood",
-    "delivery",
-    "almoco",
-    "almoço",
-    "jantar",
-    "cafe",
-    "café",
+    // pt
+    "mercado", "supermercado", "feira", "padaria", "restaurante", "lanche",
+    "ifood", "delivery", "almoco", "jantar", "cafe", "comida", "pizza", "acougue",
+    // en
+    "market", "supermarket", "groceries", "grocery", "bakery", "restaurant",
+    "lunch", "dinner", "breakfast", "coffee", "snack", "food",
+    // es
+    "panaderia", "almuerzo", "cena", "desayuno", "comestibles",
   ],
   transporte: [
-    "uber",
-    "99",
-    "gasolina",
-    "combustivel",
-    "combustível",
-    "onibus",
-    "ônibus",
-    "metro",
-    "metrô",
-    "estacionamento",
-    "pedagio",
-    "pedágio",
-    "passagem",
+    // pt
+    "uber", "99", "gasolina", "combustivel", "onibus", "metro", "estacionamento",
+    "pedagio", "passagem", "taxi", "corrida",
+    // en
+    "gasoline", "petrol", "fuel", "bus", "subway", "parking", "toll", "ticket",
+    "ride", "train", "transport",
+    // es
+    "autobus", "estacionamiento", "peaje", "pasaje", "tren",
   ],
   moradia: [
-    "aluguel",
-    "condominio",
-    "condomínio",
-    "luz",
-    "agua",
-    "água",
-    "internet",
-    "gas",
-    "gás",
-    "faxina",
+    // pt
+    "aluguel", "condominio", "luz", "agua", "internet", "gas", "faxina", "iptu",
+    // en
+    "rent", "electricity", "water", "wifi", "cleaning", "mortgage", "utilities",
+    // es
+    "alquiler", "renta", "limpieza", "hipoteca",
   ],
-  lazer: ["cinema", "bar", "show", "netflix", "spotify", "jogo", "viagem", "festa"],
-  compras: ["roupa", "tenis", "tênis", "celular", "presente", "farmacia", "farmácia", "livro"],
+  lazer: [
+    // pt
+    "cinema", "bar", "show", "netflix", "spotify", "jogo", "viagem", "festa",
+    "balada", "streaming",
+    // en
+    "movie", "movies", "concert", "game", "games", "trip", "party", "gym", "pub",
+    // es
+    "cine", "juego", "viaje", "fiesta", "gimnasio",
+  ],
+  compras: [
+    // pt
+    "roupa", "roupas", "tenis", "celular", "presente", "farmacia", "livro",
+    "sapato", "perfume", "eletronico",
+    // en
+    "clothes", "clothing", "shoes", "sneakers", "phone", "gift", "pharmacy",
+    "book", "books", "electronics",
+    // es
+    "ropa", "zapatos", "zapatillas", "regalo", "farmacia", "libro",
+  ],
   outros: [],
 };
 
+/** Minúsculas e sem acento, para "café" e "cafe" caírem no mesmo lugar. */
+function normalizar(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+}
+
+/**
+ * Classifica por PALAVRA INTEIRA, nunca por pedaço.
+ * Casar pedaço fazia "gastei" virar Moradia, porque contém "gas".
+ */
 export function classificar(texto: string): CategoriaId {
-  const t = ` ${texto.toLowerCase()} `;
+  const palavras = new Set(normalizar(texto).split(/[^a-z0-9]+/).filter(Boolean));
+
   for (const id of CATEGORIA_IDS) {
-    for (const palavra of PALAVRAS_CHAVE[id]) {
-      if (t.includes(` ${palavra} `) || t.includes(`${palavra}`)) {
-        // evita casar "99" dentro de valores numéricos
-        if (palavra === "99" && !/\b99\b/.test(t.replace(/\d+[.,]\d+/g, ""))) continue;
-        return id;
-      }
+    for (const chave of PALAVRAS_CHAVE[id]) {
+      if (palavras.has(normalizar(chave))) return id;
     }
   }
   return "outros";

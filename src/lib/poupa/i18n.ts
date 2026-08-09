@@ -46,7 +46,7 @@ type Dic = {
   cabeAperta: string;
   naoFecha: string;
   sobrariam: (v: string) => string;
-  atrasaria: (d: number) => string;
+  atrasaria: (d: number, meta?: string) => string;
   confortavel: (v: string) => string;
   idiomaLabel: string;
   categorias: Record<CategoriaId, string>;
@@ -56,6 +56,11 @@ type Dic = {
   deixeiPraLa: string;
   registreiCompra: string;
   preservado: (total: string, tempo: string) => string;
+
+  // Perguntas sobre a situação atual
+  respostaSaldo: (livre: string, ate: string, gasto: string, guardar: string) => string;
+  respostaMeta: (nome: string, atual: string, alvo: string, pct: number) => string;
+  respostaSemMeta: string;
 
   // Metas
   metaObjetivo: string;
@@ -116,7 +121,7 @@ const pt: Dic = {
   diasTrabalho: (q) => `${q} do seu trabalho`,
   gasto: "Gasto",
   naoEntendi:
-    "Não achei um valor aí. Se foi um gasto, me diga assim: \u201cmercado 45 ontem\u201d. Se quiser saber se cabe uma compra, pergunte: \u201cposso comprar um tênis de 400?\u201d.",
+    "Não achei um valor aí. Se foi um gasto, me diga assim: \u201cmercado 45 ontem\u201d. Para só conferir, pergunte “quanto sobrou?”. Para saber se uma compra cabe:\u201cposso comprar um tênis de 400?\u201d.",
   onbTitulo: "Vamos começar",
   onb1: "Quanto entra por mês, mais ou menos?",
   onb2: "Quanto você gostaria de guardar por mês?",
@@ -136,7 +141,8 @@ const pt: Dic = {
   cabeAperta: "Cabe, mas aperta.",
   naoFecha: "Esse mês não fecha.",
   sobrariam: (v) => `Sobrariam ${v} livres neste mês.`,
-  atrasaria: (d) => `Sua meta atrasaria ${d} dias.`,
+  atrasaria: (d, meta) =>
+    meta ? `Sua meta "${meta}" atrasaria ${d} dias.` : `Sua meta atrasaria ${d} dias.`,
   confortavel: (v) => `Se quiser manter a meta intacta, o confortável hoje seria ${v}.`,
   idiomaLabel: "Idioma",
   categorias: {
@@ -152,6 +158,13 @@ const pt: Dic = {
   deixeiPraLa: "Deixei pra lá",
   registreiCompra: "Certo, registrei a compra.",
   preservado: (total, tempo) => `Anotado. Você já preservou ${total} — ${tempo} do seu trabalho.`,
+
+  respostaSaldo: (livre, ate, gasto, guardar) =>
+    `Sobram ${livre} até ${ate}.\nVocê já gastou ${gasto} este mês, e ${guardar} estão reservados para a sua meta.`,
+  respostaMeta: (nome, atual, alvo, pct) =>
+    `Sua meta "${nome}": ${atual} de ${alvo} — ${pct}% do caminho.`,
+  respostaSemMeta:
+    "Você ainda não tem uma meta. Me diz o que você quer conquistar e a gente calcula juntos — é em Metas, ali em cima.",
 
   metaObjetivo: "Você está guardando para",
   metaQuantoJuntar: "Quanto você quer juntar?",
@@ -211,7 +224,7 @@ const en: Dic = {
   diasTrabalho: (q) => `${q} of your work`,
   gasto: "Expense",
   naoEntendi:
-    "I couldn't find an amount there. If it was an expense, try: \u201cgroceries 45 yesterday\u201d. To check a purchase, ask: \u201ccan I buy sneakers for 400?\u201d.",
+    "I couldn't find an amount there. If it was an expense, try: \u201cgroceries 45 yesterday\u201d. To check a purchase: \u201ccan I buy sneakers for 400?\u201d. Or just ask \u201chow much is left?\u201d.",
   onbTitulo: "Let's start",
   onb1: "Roughly how much comes in each month?",
   onb2: "How much would you like to save each month?",
@@ -231,7 +244,10 @@ const en: Dic = {
   cabeAperta: "It fits, but it's tight.",
   naoFecha: "This month it doesn't add up.",
   sobrariam: (v) => `You'd have ${v} free this month.`,
-  atrasaria: (d) => `Your goal would be delayed by ${d} days.`,
+  atrasaria: (d, meta) =>
+    meta
+      ? `Your goal "${meta}" would be delayed by ${d} days.`
+      : `Your goal would be delayed by ${d} days.`,
   confortavel: (v) => `To keep the goal intact, ${v} would be comfortable today.`,
   idiomaLabel: "Language",
   categorias: {
@@ -247,6 +263,13 @@ const en: Dic = {
   deixeiPraLa: "I let it go",
   registreiCompra: "Sure, I logged the purchase.",
   preservado: (total, tempo) => `Noted. You've already kept ${total} — ${tempo} of your work.`,
+
+  respostaSaldo: (livre, ate, gasto, guardar) =>
+    `You have ${livre} left until ${ate}.\nYou've spent ${gasto} this month, and ${guardar} is set aside for your goal.`,
+  respostaMeta: (nome, atual, alvo, pct) =>
+    `Your goal "${nome}": ${atual} of ${alvo} — ${pct}% of the way.`,
+  respostaSemMeta:
+    "You don't have a goal yet. Tell me what you want to achieve and we'll work it out together — it's under Goals, up there.",
 
   metaObjetivo: "You're saving for",
   metaQuantoJuntar: "How much do you want to save up?",
@@ -306,7 +329,7 @@ const es: Dic = {
   diasTrabalho: (q) => `${q} de tu trabajo`,
   gasto: "Gasto",
   naoEntendi:
-    "No encontré un valor. Si fue un gasto, dímelo así: \u201cmercado 45 ayer\u201d. Para saber si cabe una compra, pregunta: \u201c¿puedo comprar unos tenis de 400?\u201d.",
+    "No encontré un valor. Si fue un gasto, dímelo así: \u201cmercado 45 ayer\u201d. Para solo consultar, pregunta “¿cuánto queda?”. Para saber si cabe una compra:\u201c¿puedo comprar unos tenis de 400?\u201d.",
   onbTitulo: "Vamos a empezar",
   onb1: "¿Cuánto entra al mes, más o menos?",
   onb2: "¿Cuánto te gustaría guardar al mes?",
@@ -326,7 +349,8 @@ const es: Dic = {
   cabeAperta: "Cabe, pero aprieta.",
   naoFecha: "Este mes no cierra.",
   sobrariam: (v) => `Te quedarían ${v} libres este mes.`,
-  atrasaria: (d) => `Tu meta se atrasaría ${d} días.`,
+  atrasaria: (d, meta) =>
+    meta ? `Tu meta "${meta}" se atrasaría ${d} días.` : `Tu meta se atrasaría ${d} días.`,
   confortavel: (v) => `Para mantener la meta intacta, hoy lo cómodo sería ${v}.`,
   idiomaLabel: "Idioma",
   categorias: {
@@ -342,6 +366,13 @@ const es: Dic = {
   deixeiPraLa: "Lo dejé pasar",
   registreiCompra: "Claro, registré la compra.",
   preservado: (total, tempo) => `Anotado. Ya conservaste ${total} — ${tempo} de tu trabajo.`,
+
+  respostaSaldo: (livre, ate, gasto, guardar) =>
+    `Te quedan ${livre} hasta ${ate}.\nYa gastaste ${gasto} este mes, y ${guardar} están reservados para tu meta.`,
+  respostaMeta: (nome, atual, alvo, pct) =>
+    `Tu meta "${nome}": ${atual} de ${alvo} — ${pct}% del camino.`,
+  respostaSemMeta:
+    "Todavía no tienes una meta. Dime qué quieres conseguir y lo calculamos juntos — está en Metas, ahí arriba.",
 
   metaObjetivo: "Estás guardando para",
   metaQuantoJuntar: "¿Cuánto quieres juntar?",

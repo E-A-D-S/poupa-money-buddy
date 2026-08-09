@@ -42,9 +42,11 @@ const ICONE: Record<CategoriaId, LucideIcon> = {
 function dataCurta(dataIso: string, locale: string): string {
   const [y, m, d] = dataIso.split("-").map(Number);
   if (!y || !m || !d) return dataIso;
-  return new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short" })
+  const mes = new Intl.DateTimeFormat(locale, { month: "short" })
     .format(new Date(y, m - 1, d))
-    .replace(".", "");
+    .replace(/\.|de\s/g, "")
+    .trim();
+  return `${String(d).padStart(2, "0")} ${mes}`;
 }
 
 function noMesAnterior(dataIso: string): boolean {
@@ -145,7 +147,9 @@ function Relatorio() {
                           key={d.id}
                           className="tabular grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-3 text-sm"
                         >
-                          <span className="text-tinta-suave">{dataCurta(d.data, locale)}</span>
+                          <span className="w-[4.4rem] shrink-0 whitespace-nowrap text-tinta-suave">
+                            {dataCurta(d.data, locale)}
+                          </span>
                           <span className="truncate text-tinta-suave">{d.descricao}</span>
                           <span className="font-semibold">{formatarReal(d.valor)}</span>
                         </li>
@@ -210,7 +214,7 @@ function Relatorio() {
                       key={tr.id}
                       className="tabular grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-linha py-2.5 text-sm last:border-b-0"
                     >
-                      <span className="w-[3.6rem] shrink-0 text-tinta-suave">
+                      <span className="w-[4.4rem] shrink-0 whitespace-nowrap text-tinta-suave">
                         {dataCurta(tr.data, locale)}
                       </span>
                       <span className="flex min-w-0 items-baseline gap-2">

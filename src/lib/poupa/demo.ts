@@ -11,12 +11,17 @@ import { diasDeMeta, formatarReal, tempoDeTrabalho } from "./moeda";
 const RENDA = 3800;
 const GUARDAR = 500;
 
-function diaDoMes(dia: number): string {
+/**
+ * Espalha os gastos de exemplo do dia 1º até hoje, para o relatório mostrar
+ * datas variadas em qualquer dia do mês em que alguém abrir o app.
+ * `posicao` vai de 0 (começo do mês) a 1 (hoje).
+ */
+function dataEspalhada(posicao: number): string {
   const hoje = new Date();
-  const d = new Date(hoje.getFullYear(), hoje.getMonth(), Math.min(dia, hoje.getDate()));
-  const m = `${d.getMonth() + 1}`.padStart(2, "0");
-  const dd = `${d.getDate()}`.padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${dd}`;
+  const ultimoDia = hoje.getDate();
+  const dia = Math.max(1, Math.min(ultimoDia, Math.round(1 + posicao * (ultimoDia - 1))));
+  const m = `${hoje.getMonth() + 1}`.padStart(2, "0");
+  return `${hoje.getFullYear()}-${m}-${String(dia).padStart(2, "0")}`;
 }
 
 const GASTOS: [dia: number, valor: number, descricao: string, categoria: CategoriaId][] = [
@@ -53,19 +58,22 @@ const EVITADAS: [dia: number, valor: number, descricao: string][] = [
 export function estadoDeExemplo(idioma: Idioma): Omit<Estado, "demo"> {
   const t = DICIONARIO[idioma];
 
+  // Os dias originais vão de 2 a 24; mapeamos para a faixa 0..1 do mês corrente.
+  const posicao = (dia: number) => (dia - 2) / 22;
+
   const transacoes = GASTOS.map(([dia, valor, descricao, categoria], i) => ({
     id: `demo-t-${i}`,
     valor,
     descricao,
     categoria,
-    data: diaDoMes(dia),
+    data: dataEspalhada(posicao(dia)),
   }));
 
   const decisoes = EVITADAS.map(([dia, valor, descricao], i) => ({
     id: `demo-d-${i}`,
     valor,
     descricao,
-    data: diaDoMes(dia),
+    data: dataEspalhada(posicao(dia)),
   }));
 
   const totalPreservado = decisoes.reduce((s, d) => s + d.valor, 0);
@@ -78,7 +86,7 @@ export function estadoDeExemplo(idioma: Idioma): Omit<Estado, "demo"> {
   const respostaNina = [
     valorConsulta <= livre * 0.5 ? t.cabeTranquilo : valorConsulta <= livre ? t.cabeAperta : t.naoFecha,
     t.sobrariam(formatarReal(Math.max(livre - valorConsulta, 0))),
-    ...(dias ? [t.atrasaria(dias)] : []),
+    ...(dias ? [t.atrasaria(dias, "viagem")] : []),
     ...(valorConsulta > livre ? [t.confortavel(formatarReal(Math.max(livre, 0)))] : []),
   ].join("\n");
 

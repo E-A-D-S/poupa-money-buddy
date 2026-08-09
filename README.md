@@ -58,6 +58,7 @@ E quando você decide **não** comprar, o app registra. Esse número — o que v
 | 3 | **Metas financeiras** | Valor-alvo, progresso e prazo estimado no seu ritmo |
 | 4 | **Agente Financeiro (Nina)** | Responde *"posso comprar isso?"* com a conta real, sem julgamento |
 | 5 | **Relatório simples** | Abre pelo dinheiro preservado, e mostra cada gasto no dia em que aconteceu |
+| + | **Consulta em conversa** | *"quanto sobrou?"*, *"como está minha meta?"* — respondidas com a conta que produziu o número |
 
 Tudo por conversa. Sem formulário, sem planilha, sem menu suspenso de categoria.
 
@@ -159,6 +160,33 @@ Ao clicar em `Deixei pra lá`, a Nina responde:
 Anotado. Você já preservou R$ 1.240 — 92h do seu trabalho.
 ```
 
+### 💰 Perguntar como você está
+
+A Nina também responde sobre a sua situação, sem você precisar sair da conversa:
+
+```
+quanto sobrou?
+quanto ainda tenho?
+quanto posso gastar?
+como estou?
+```
+
+```
+Sobram R$ 610,25 até 31 de agosto.
+Você já gastou R$ 2.689,75 este mês, e R$ 500 estão reservados para a sua meta.
+```
+
+Repare que ela nunca dá só o número: mostra **a conta que produziu o número**. É o princípio *sem surpresa* — se você não entende de onde veio, não confia.
+
+E sobre a meta:
+
+```
+como está minha meta?
+quanto falta pra meta?
+```
+
+> 💡 **O saldo também fica sempre visível.** O cabeçalho é fixo e **encolhe conforme você rola**: o número grande vira um número pequeno ao lado do nome do app, mas nunca some da tela. Em conversa longa você não precisa voltar ao topo para saber quanto ainda sobra.
+
 ### 🎯 Tela de Metas
 
 Mostra a meta que nasceu da terceira pergunta do onboarding.
@@ -205,6 +233,20 @@ No topo, à direita. Troca a interface inteira, inclusive as falas da Nina.
 
 **Os valores continuam em Real nos três idiomas.** Traduzi a interface, não a moeda — é um app brasileiro acessível a quem não lê português, não um app internacional.
 
+**E não é só a interface: a Nina entende os três idiomas.** O reconhecimento de gasto, de data e de pergunta funciona em português, inglês e espanhol:
+
+```
+I spent 45 at the market yesterday
+can I buy sneakers for 400?
+how much is left?
+
+gasté 45 en el mercado ayer
+¿puedo comprar unos tenis de 400?
+¿cuánto queda?
+```
+
+Traduzir só os rótulos e deixar o cérebro do app falando um idioma só seria uma tradução de fachada.
+
 ### 🗑️ `Apagar meus dados`
 
 No rodapé, junto do aviso de protótipo. Pede confirmação e apaga tudo. E apaga mesmo: **não existe servidor para guardar cópia.**
@@ -224,8 +266,9 @@ No rodapé, junto do aviso de protótipo. Pede confirmação e apaga tudo. E apa
 
 ### De inclusão
 
-- **Três idiomas**, identificados pelo nome.
+- **Três idiomas de verdade** — identificados pelo nome, e com a Nina entendendo gasto, data e pergunta nos três, não só os rótulos traduzidos.
 - **Acessível por padrão** — detalhado na próxima seção.
+- **Cabeçalho que encolhe ao rolar** — o saldo nunca sai da tela, mesmo em conversa longa.
 
 ### De execução
 
@@ -508,6 +551,20 @@ O erro foi meu: pedi contenção sem pedir **assinatura**. Design minimalista pr
 
 **Faltou pedir a data no relatório.** Descrevi bem o registro de gasto — "aceite ontem, anteontem, dia 12" — mas nunca disse onde essa data deveria **aparecer** depois. Resultado: o app capturava a data corretamente e nunca a mostrava. Se eu anotasse hoje um gasto de terça, o relatório não dizia terça. Só percebi testando.
 
+**E foi testando de verdade que os erros mais interessantes apareceram.** Sentei e conversei com o app como um usuário faria, e ele me devolveu cinco falhas que nenhuma revisão de texto teria pegado:
+
+| O que eu digitei | O que aconteceu | Por quê |
+|---|---|---|
+| `gastei 5 num pastel` | Classificou como **Moradia** | `gás` é palavra-chave de Moradia, e casava dentro de "**gas**tei" |
+| `gastei 30 no corte de cabelo` | Virou **pergunta de compra** | `cabe` é gatilho de pergunta, e casava dentro de "**cabe**lo" |
+| `posso comprar uma vassoura?` | Respondeu que **cabia R$ 1** | "uma" é artigo, mas também é o número um |
+| `quanto sobrou?` | *"Não entendi"* | O assistente não sabia responder a pergunta mais óbvia que existe |
+| `...como anotou 1 real gasto?` | Registrou **R$ 1 de despesa** | Nada impedia uma pergunta de virar gasto |
+
+Os três primeiros são **o mesmo erro**: comparar pedaço de palavra em vez de palavra inteira. Um erro só, com três disfarces — e eu só enxerguei o padrão depois de ver os três juntos.
+
+O quarto me incomodou mais que os outros. O saldo está no cabeçalho, calculado, ali do lado. Recusar-se a dizer o número que se sabe faz o assistente parecer burro — e isso contamina a confiança em tudo o que ele responde bem. Um app que se propõe a conversar precisa responder à pergunta mais natural da conversa.
+
 ### 🧠 O que aprendi sobre conversar com IAs
 
 **Contexto permanente vale mais que prompt longo.** Um prompt gigante compete consigo mesmo por atenção. O mesmo conteúdo num campo de contexto persistente vale para todas as mensagens e ainda deixa cada pedido curto e específico.
@@ -519,6 +576,10 @@ O erro foi meu: pedi contenção sem pedir **assinatura**. Design minimalista pr
 **Descrever o comportamento não basta — é preciso descrever o cálculo.** Eu tinha explicado bem *o que* a Nina deveria responder, mas não *como* chegar no número. A revisão do Copilot pegou isso, e foi a sugestão mais valiosa que recebi: sem a fórmula explícita, o agente daria respostas inconsistentes entre uma pergunta e outra.
 
 **Descrever a entrada não é descrever a saída.** A falha da data me ensinou isso. Eu disse como interpretar a data, mas nunca disse onde exibi-la. A IA fez exatamente o que eu pedi — o problema é que eu não pedi tudo.
+
+**Nenhuma revisão substitui usar a coisa.** Eu revisei o PRD com uma IA, a IA revisou o próprio trabalho com checklist, e o build passava sem um único erro. Mesmo assim o app confundia "gastei" com "gás" e achava que uma vassoura custava R$ 1. Os cinco defeitos que mais importavam só apareceram quando eu sentei e conversei com ele como um usuário faria. **Código que compila não é código que funciona.**
+
+**Traduzir a interface não é traduzir o app.** Eu tinha três idiomas nos botões e nos rótulos, mas o cérebro que interpreta as frases só entendia português. Um usuário em inglês escreveria "I spent 45 at the market" e receberia "Outros, hoje" — tradução de fachada. Coerência de idioma vai até onde vai a lógica, não até onde vai o texto.
 
 **E o principal: a IA não decide o que vale a pena.** Ela executou bem cada coisa que pedi. Mas a escolha de atacar o momento *antes* da compra em vez do registro depois, a de mostrar o que não foi gasto, a de recusar duas sugestões de revisão, a de não fazer um modo daltônico e resolver na raiz — nenhuma dessas veio dela. Vieram de mim.
 

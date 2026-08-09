@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { MessageSquareText, Target, FileText } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Guilloche } from "./Guilloche";
 import { useEstado, useAcoes } from "@/lib/poupa/estado";
 import { DICIONARIO, IDIOMAS } from "@/lib/poupa/i18n";
@@ -137,9 +137,28 @@ function ApagarDados() {
   );
 }
 
+/**
+ * O cabeçalho encolhe ao rolar, mas nunca sai da tela.
+ * Numa conversa longa o usuário nunca precisa voltar ao topo para
+ * saber quanto ainda sobra no mês.
+ */
+function useCabecalhoCompacto(limite = 48) {
+  const [compacto, setCompacto] = useState(false);
+
+  useEffect(() => {
+    const aoRolar = () => setCompacto(window.scrollY > limite);
+    aoRolar();
+    window.addEventListener("scroll", aoRolar, { passive: true });
+    return () => window.removeEventListener("scroll", aoRolar);
+  }, [limite]);
+
+  return compacto;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const estado = useEstado();
   const { idioma, t } = useIdioma();
+  const compacto = useCabecalhoCompacto();
 
   const gastosDoMes = estado.transacoes
     .filter((tr) => noMesAtual(tr.data))
@@ -159,38 +178,64 @@ export function AppShell({ children }: { children: ReactNode }) {
         </p>
       )}
 
-      <header className="relative overflow-hidden border-b border-linha">
-        <Guilloche className="pointer-events-none absolute inset-0 h-full w-full text-tinta opacity-[0.13]" />
-        <div className="relative mx-auto w-full max-w-[640px] px-5 pt-4 pb-4">
+      {/* Fixo no topo: o saldo acompanha a rolagem, encolhendo. */}
+      <header className="sticky top-0 z-20 overflow-hidden border-b border-linha bg-papel">
+        <Guilloche
+          className={`pointer-events-none absolute inset-0 h-full w-full text-tinta ${
+            compacto ? "opacity-[0.06]" : "opacity-[0.13]"
+          }`}
+        />
+        <div
+          className={`relative mx-auto w-full max-w-[640px] px-5 ${
+            compacto ? "py-2.5" : "pt-4 pb-4"
+          }`}
+        >
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-            <Link
-              to="/"
-              className="min-w-0 truncate text-lg font-semibold tracking-tight uppercase"
-            >
-              {t.app}
-            </Link>
+            <div className="flex min-w-0 items-baseline gap-3">
+              <Link to="/" className="shrink-0 text-lg font-semibold tracking-tight uppercase">
+                {t.app}
+              </Link>
+              {compacto && (
+                <p
+                  className={`tabular truncate text-lg leading-none font-semibold ${
+                    saldoLivre >= 0 ? "text-tinta" : "text-compras"
+                  }`}
+                >
+                  <span className="sr-only">
+                    {t.livreAte} {ultimoDiaDoMes(idioma)}:{" "}
+                  </span>
+                  {saldoLivre >= 0 ? "+" : "−"} {formatarReal(Math.abs(saldoLivre))}
+                </p>
+              )}
+            </div>
             <SeletorIdioma />
           </div>
 
           {/* O saldo é o herói da tela — número de cédula, grande e tabular. */}
-          <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
-            <div className="min-w-0">
-              <p className="text-[0.68rem] tracking-[0.2em] text-tinta-suave uppercase">
-                {t.livreAte} {ultimoDiaDoMes(idioma)}
-              </p>
-              <p
-                className={`tabular mt-1 text-4xl leading-none font-semibold sm:text-5xl ${
-                  saldoLivre >= 0 ? "text-tinta" : "text-compras"
-                }`}
-              >
-                {saldoLivre >= 0 ? "+" : "−"} {formatarReal(Math.abs(saldoLivre))}
-              </p>
+          {!compacto && (
+            <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+              <div className="min-w-0">
+                <p className="text-[0.68rem] tracking-[0.2em] text-tinta-suave uppercase">
+                  {t.livreAte} {ultimoDiaDoMes(idioma)}
+                </p>
+                <p
+                  className={`tabular mt-1 text-4xl leading-none font-semibold sm:text-5xl ${
+                    saldoLivre >= 0 ? "text-tinta" : "text-compras"
+                  }`}
+                >
+                  {saldoLivre >= 0 ? "+" : "−"} {formatarReal(Math.abs(saldoLivre))}
+                </p>
+              </div>
             </div>
-            <BotaoExemplo />
-          </div>
+          )}
 
-          <div className="mt-6">
+          <div
+            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 ${
+              compacto ? "mt-2" : "mt-6"
+            }`}
+          >
             <Navegacao variante="topo" />
+            <BotaoExemplo />
           </div>
         </div>
       </header>

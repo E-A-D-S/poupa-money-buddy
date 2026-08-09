@@ -4,10 +4,20 @@ import { SendHorizontal } from "lucide-react";
 import { AppShell, useIdioma } from "@/components/poupa/AppShell";
 import { ValorComTempo } from "@/components/poupa/ValorComTempo";
 import { novoId, useAcoes, useEstado, useHidratado } from "@/lib/poupa/estado";
-import { interpretarGasto, interpretarPergunta } from "@/lib/poupa/parser";
+import {
+  interpretarGasto,
+  interpretarPergunta,
+  interpretarPerguntaDeEstado,
+} from "@/lib/poupa/parser";
 import { CATEGORIA_IDS, classificar } from "@/lib/poupa/categorias";
 import type { CategoriaId, Mensagem, Transacao } from "@/lib/poupa/types";
-import { diasDeMeta, formatarReal, noMesAtual, tempoDeTrabalho } from "@/lib/poupa/moeda";
+import {
+  diasDeMeta,
+  formatarReal,
+  noMesAtual,
+  tempoDeTrabalho,
+  ultimoDiaDoMes,
+} from "@/lib/poupa/moeda";
 import { unidadeTexto } from "@/lib/poupa/i18n";
 
 export const Route = createFileRoute("/")({
@@ -73,11 +83,42 @@ function Conversa() {
     const livre = saldoLivre();
     const veredito =
       valor <= livre * 0.5 ? t.cabeTranquilo : valor <= livre ? t.cabeAperta : t.naoFecha;
-    const dias = diasDeMeta(valor, estado.perfil?.guardarPorMes ?? 0);
+    // Só falamos em atraso de meta se existir uma meta de verdade — a criada no
+    // onboarding, ou o objetivo que o usuário declarou antes desta versão.
+    const nomeMeta = estado.metas[0]?.nome || estado.perfil?.objetivo?.trim() || "";
+    const dias = nomeMeta ? diasDeMeta(valor, estado.perfil?.guardarPorMes ?? 0) : null;
     const linhas = [veredito, t.sobrariam(formatarReal(Math.max(livre - valor, 0)))];
-    if (dias) linhas.push(t.atrasaria(dias));
+    if (dias) linhas.push(t.atrasaria(dias, nomeMeta));
     if (valor > livre) linhas.push(t.confortavel(formatarReal(Math.max(livre, 0))));
     falarNina(linhas.join("\n"), { consulta: { valor, item, desfecho: null } });
+  }
+
+  /** "quanto sobrou?" — a Nina diz o número E mostra a conta que o produziu. */
+  function responderSaldo() {
+    const gastos = estado.transacoes
+      .filter((tr) => noMesAtual(tr.data))
+      .reduce((s, tr) => s + tr.valor, 0);
+    falarNina(
+      t.respostaSaldo(
+        formatarReal(Math.max(saldoLivre(), 0)),
+        ultimoDiaDoMes(idioma),
+        formatarReal(gastos),
+        formatarReal(estado.perfil?.guardarPorMes ?? 0),
+      ),
+    );
+  }
+
+  /** "como está minha meta?" */
+  function responderMeta() {
+    const meta = estado.metas[0];
+    if (!meta || meta.valorAlvo <= 0) {
+      falarNina(t.respostaSemMeta);
+      return;
+    }
+    const pct = Math.round(Math.min(100, (meta.valorAtual / meta.valorAlvo) * 100));
+    falarNina(
+      t.respostaMeta(meta.nome, formatarReal(meta.valorAtual), formatarReal(meta.valorAlvo), pct),
+    );
   }
 
   /** O usuário comprou mesmo: vira transação normal. */
@@ -125,6 +166,17 @@ function Conversa() {
       texto: entrada,
       data: new Date().toISOString(),
     });
+
+    // Antes de tudo: perguntas sobre a situação atual, que não têm valor na frase.
+    const estadoPerguntado = interpretarPerguntaDeEstado(entrada);
+    if (estadoPerguntado === "saldo") {
+      responderSaldo();
+      return;
+    }
+    if (estadoPerguntado === "meta") {
+      responderMeta();
+      return;
+    }
 
     const pergunta = interpretarPergunta(entrada);
     if (pergunta) {
