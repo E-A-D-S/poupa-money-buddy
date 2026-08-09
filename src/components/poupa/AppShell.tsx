@@ -141,16 +141,48 @@ function ApagarDados() {
  * O cabeçalho encolhe ao rolar, mas nunca sai da tela.
  * Numa conversa longa o usuário nunca precisa voltar ao topo para
  * saber quanto ainda sobra no mês.
+ *
+ * Duas travas contra o cabeçalho brigar consigo mesmo:
+ *
+ * 1. HISTERESE — encolher a ~90px torna a página mais curta, o navegador
+ *    reajusta a rolagem, e com um limite único isso volta a cruzar o limite
+ *    no sentido oposto: pisca sem parar. Fechar em 72 e só reabrir em 24
+ *    cria uma zona morta onde nada acontece.
+ * 2. ROLAGEM MÍNIMA — em telas curtas (o Relatório com poucos gastos),
+ *    encolher consome quase toda a rolagem disponível e o efeito é o mesmo.
+ *    Abaixo de 240px de rolagem, o cabeçalho simplesmente não encolhe.
  */
-function useCabecalhoCompacto(limite = 48) {
+function useCabecalhoCompacto() {
   const [compacto, setCompacto] = useState(false);
 
   useEffect(() => {
-    const aoRolar = () => setCompacto(window.scrollY > limite);
-    aoRolar();
-    window.addEventListener("scroll", aoRolar, { passive: true });
-    return () => window.removeEventListener("scroll", aoRolar);
-  }, [limite]);
+    let quadro = 0;
+
+    const avaliar = () => {
+      quadro = 0;
+      const y = window.scrollY;
+      const rolavel = document.documentElement.scrollHeight - window.innerHeight;
+
+      if (rolavel < 240) {
+        setCompacto(false);
+        return;
+      }
+      setCompacto((atual) => (atual ? y > 24 : y > 72));
+    };
+
+    const agendar = () => {
+      if (!quadro) quadro = requestAnimationFrame(avaliar);
+    };
+
+    avaliar();
+    window.addEventListener("scroll", agendar, { passive: true });
+    window.addEventListener("resize", agendar, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", agendar);
+      window.removeEventListener("resize", agendar);
+      if (quadro) cancelAnimationFrame(quadro);
+    };
+  }, []);
 
   return compacto;
 }
@@ -186,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           }`}
         />
         <div
-          className={`relative mx-auto w-full max-w-[640px] px-5 ${
+          className={`relative mx-auto w-full max-w-[640px] px-5 transition-[padding] duration-200 ${
             compacto ? "py-2.5" : "pt-4 pb-4"
           }`}
         >
